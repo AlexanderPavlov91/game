@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hello World</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+      overflow: hidden;
+    }
+
+    .stars {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+    }
+
+    .star {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      background: white;
+      border-radius: 50%;
+      animation: twinkle var(--duration) infinite ease-in-out;
+      opacity: 0;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0; }
+      50% { opacity: 1; }
+    }
+
+    .container {
+      text-align: center;
+      z-index: 1;
+    }
+
+    h1 {
+      font-size: 5rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #e94560, #f5a623, #53d8fb, #9b59b6);
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: gradientShift 4s ease infinite, popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+      letter-spacing: -2px;
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.5); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    .subtitle {
+      margin-top: 1rem;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 1.1rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      animation: fadeUp 1s ease 0.4s both;
+    }
+
+    .emoji {
+      font-size: 3rem;
+      display: block;
+      margin-bottom: 1rem;
+      animation: wave 1.5s ease-in-out infinite, fadeUp 0.8s ease both;
+      transform-origin: 70% 70%;
+    }
+
+    @keyframes wave {
+      0%, 100% { transform: rotate(0deg); }
+      25%       { transform: rotate(20deg); }
+      75%       { transform: rotate(-10deg); }
+    }
+
+    @keyframes fadeUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+
+    .btn {
+      margin-top: 2.5rem;
+      padding: 0.75rem 2rem;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 999px;
+      background: rgba(255,255,255,0.05);
+      color: white;
+      font-size: 0.95rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.3s ease;
+      animation: fadeUp 1s ease 0.7s both;
+    }
+
+    .btn:hover {
+      background: rgba(255,255,255,0.15);
+      border-color: rgba(255,255,255,0.7);
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="stars" id="stars"></div>
+
+  <div class="container">
+    <span class="emoji">👋</span>
+    <h1>Hello, World!</h1>
+    <p class="subtitle">Glad you're here</p>
+    <button class="btn" onclick="greet()">Say it back</button>
+  </div>
+
+  <script>
+    // Generate twinkling stars
+    const container = document.getElementById('stars');
+    for (let i = 0; i < 120; i++) {
+      const star = document.createElement('div');
+      star.className = 'star';
+      star.style.left = Math.random() * 100 + '%';
+      star.style.top  = Math.random() * 100 + '%';
+      star.style.setProperty('--duration', (Math.random() * 3 + 1.5) + 's');
+      star.style.animationDelay = (Math.random() * 4) + 's';
+      star.style.width  = (Math.random() * 2 + 1) + 'px';
+      star.style.height = star.style.width;
+      container.appendChild(star);
+    }
+
+    const replies = [
+      'Hello right back! 😄',
+      'Hey there! 🌟',
+      'Hiya! 🎉',
+      'Well, hello to you too! 🚀',
+      'Greetings, earthling! 👽',
+    ];
+    let i = 0;
+    function greet() {
+      const h1 = document.querySelector('h1');
+      h1.style.transition = 'opacity 0.2s';
+      h1.style.opacity = '0';
+      setTimeout(() => {
+        h1.innerText = replies[i % replies.length];
+        h1.style.opacity = '1';
+        i++;
+      }, 200);
+    }
+  </script>
+</body>
+</html>

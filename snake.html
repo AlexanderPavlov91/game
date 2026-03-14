@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nokia Snake</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0e0e0e;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ── Phone Shell ─────────────────────── */
+    .phone {
+      width: 284px;
+      background: linear-gradient(155deg, #4e4e4e 0%, #3a3a3a 45%, #2a2a2a 100%);
+      border-radius: 22px 22px 38px 38px;
+      padding: 14px 13px 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      box-shadow:
+        0 0 0 1px #1a1a1a,
+        0 0 0 3px #5a5a5a,
+        0 0 0 4px #1a1a1a,
+        0 30px 80px rgba(0,0,0,0.97),
+        inset 0 1px 1px rgba(255,255,255,0.13),
+        inset 0 -2px 4px rgba(0,0,0,0.4);
+    }
+
+    /* Front-facing camera / earpiece grille */
+    .earpiece {
+      width: 55px;
+      height: 6px;
+      background: repeating-linear-gradient(
+        90deg,
+        #1b1b1b 0px, #1b1b1b 2px,
+        #3e3e3e 2px, #3e3e3e 5px
+      );
+      border-radius: 3px;
+      margin-bottom: 2px;
+    }
+
+    .brand {
+      color: #b0b0b0;
+      font: 900 12px/1 Arial, Helvetica, sans-serif;
+      letter-spacing: 5px;
+      text-transform: lowercase;
+    }
+
+    /* ── Screen ──────────────────────────── */
+    .screen-surround {
+      background: #111;
+      border-radius: 6px;
+      padding: 7px;
+      width: 100%;
+      position: relative;
+      box-shadow:
+        inset 0 2px 12px rgba(0,0,0,0.95),
+        inset 0 0 0 1px #000,
+        0 1px 0 rgba(255,255,255,0.04);
+    }
+
+    /* LCD pixel-grid overlay */
+    .screen-surround::after {
+      content: '';
+      position: absolute;
+      inset: 7px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 2;
+      /* 1px dark gap every 4px → 3×3 "LCD pixel" cells with visible separators */
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 8, 0, 0.22) 0px,
+          rgba(0, 8, 0, 0.22) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          rgba(0, 8, 0, 0.22) 0px,
+          rgba(0, 8, 0, 0.22) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+      /* Screen-edge vignette so it looks like real LCD corners */
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Subtle glare stripe — single diagonal highlight like a real screen */
+    .screen-surround::before {
+      content: '';
+      position: absolute;
+      inset: 7px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 3;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.07) 0%,
+        rgba(255, 255, 255, 0.03) 30%,
+        transparent 55%
+      );
+    }
+
+    #screen {
+      display: block;
+      border-radius: 2px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      /* LCD green ambient glow */
+      box-shadow:
+        0 0 12px rgba(155, 187, 88, 0.55),
+        0 0 28px rgba(155, 187, 88, 0.25),
+        0 0 55px rgba(155, 187, 88, 0.10);
+    }
+
+    /* ── D-Pad ───────────────────────────── */
+    .dpad {
+      display: grid;
+      grid-template-columns: 32px 32px 32px;
+      grid-template-rows:    28px 28px 28px;
+      gap: 3px;
+      margin: 2px 0;
+    }
+
+    .dpad-btn {
+      background: linear-gradient(180deg, #525252 0%, #303030 100%);
+      border: none;
+      border-radius: 4px;
+      color: #ccc;
+      font-size: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 #161616, 0 4px 6px rgba(0,0,0,0.5);
+      transition: transform .07s, box-shadow .07s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .dpad-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #161616; }
+
+    .dpad-up    { grid-column:2; grid-row:1; border-radius: 6px 6px 2px 2px; }
+    .dpad-left  { grid-column:1; grid-row:2; border-radius: 6px 2px 2px 6px; }
+    .dpad-ok    { grid-column:2; grid-row:2; border-radius:50%;
+                  background: radial-gradient(circle at 40% 38%, #686868, #333);
+                  font-size:8px; letter-spacing:.3px; color:#bbb; }
+    .dpad-right { grid-column:3; grid-row:2; border-radius: 2px 6px 6px 2px; }
+    .dpad-down  { grid-column:2; grid-row:3; border-radius: 2px 2px 6px 6px; }
+
+    /* ── Soft + End Keys ─────────────────── */
+    .action-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .soft-key {
+      width: 56px;
+      height: 18px;
+      background: linear-gradient(180deg, #4a4a4a, #2c2c2c);
+      border: none;
+      border-radius: 9px;
+      color: #a0a0a0;
+      font: 700 8px/1 Arial, sans-serif;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #111;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .end-key {
+      width: 30px;
+      height: 18px;
+      background: linear-gradient(180deg, #992222, #551111);
+      border: none;
+      border-radius: 9px;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #111;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ── Number Keypad ───────────────────── */
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      width: 182px;
+    }
+
+    .num-key {
+      background: linear-gradient(180deg, #484848 0%, #2e2e2e 100%);
+      border: none;
+      border-radius: 5px;
+      height: 26px;
+      color: #ccc;
+      font: bold 12px/1 Arial, Helvetica, sans-serif;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #111, 0 4px 7px rgba(0,0,0,0.4);
+      transition: transform .07s, box-shadow .07s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .num-key:active { transform: translateY(2px); box-shadow: 0 1px 0 #111; }
+    .sym { font-size: 15px; }
+
+    .hint {
+      font: 9px/1.5 Arial, sans-serif;
+      color: #444;
+      text-align: center;
+      letter-spacing: .5px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="earpiece"></div>
+  <div class="brand">nokia</div>
+
+  <!-- LCD Screen -->
+  <div class="screen-surround">
+    <canvas id="screen" width="240" height="164"></canvas>
+  </div>
+
+  <!-- D-Pad -->
+  <div class="dpad">
+    <button class="dpad-btn dpad-up"    onclick="btn('up')">▲</button>
+    <button class="dpad-btn dpad-left"  onclick="btn('left')">◀</button>
+    <button class="dpad-btn dpad-ok"    onclick="btn('ok')">OK</button>
+    <button class="dpad-btn dpad-right" onclick="btn('right')">▶</button>
+    <button class="dpad-btn dpad-down"  onclick="btn('down')">▼</button>
+  </div>
+
+  <!-- Soft + End Keys -->
+  <div class="action-row">
+    <button class="soft-key">MENU</button>
+    <button class="end-key"></button>
+    <button class="soft-key">NAMES</button>
+  </div>
+
+  <!-- Number Keypad -->
+  <div class="numpad">
+    <button class="num-key">1</button>
+    <button class="num-key">2</button>
+    <button class="num-key">3</button>
+    <button class="num-key">4</button>
+    <button class="num-key">5</button>
+    <button class="num-key">6</button>
+    <button class="num-key">7</button>
+    <button class="num-key">8</button>
+    <button class="num-key">9</button>
+    <button class="num-key sym">*</button>
+    <button class="num-key">0</button>
+    <button class="num-key sym">#</button>
+  </div>
+
+  <div class="hint">Arrow keys · WASD · or D-pad to play</div>
+</div>
+
+<script>
+// ── Nokia 3310 LCD Palette ────────────────────────────────────────
+const BG  = '#9BBB58';  // LCD off  — screen background
+const INK = '#1A2706';  // LCD on   — snake, food, text, borders
+const MID = '#7A9B3A';  // Mid tone — subtle grid border
+
+// ── Canvas & Constants ────────────────────────────────────────────
+const canvas = document.getElementById('screen');
+const ctx    = canvas.getContext('2d');
+
+const W  = canvas.width;    // 240
+const H  = canvas.height;   // 164
+const C  = 10;               // cell size (px)
+const NC = 24;               // columns  (24 × 10 = 240 ✓)
+const NR = 14;               // rows     (14 × 10 = 140)
+const HH = 24;               // header bar height (164 − 140 = 24 ✓)
+
+// ── Game State ────────────────────────────────────────────────────
+let state   = 'start';  // 'start' | 'playing' | 'dead'
+let snake, dir, nextDir, food, score;
+let hiScore     = +localStorage.getItem('nkSnakeHi') || 0;
+let gameTimer   = null;
+let blinkTimer  = null;
+
+// ── Helpers ───────────────────────────────────────────────────────
+const rnd = n => Math.floor(Math.random() * n);
+
+function cls() {
+  ctx.fillStyle = BG;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function box(x, y, w, h, col) {
+  ctx.fillStyle = col || INK;
+  ctx.fillRect(x, y, w, h);
+}
+
+// Draw one game-grid cell
+function cell(c, r) {
+  ctx.fillRect(c * C, HH + r * C, C - 1, C - 1);
+}
+
+function text(t, x, y, size, align) {
+  ctx.font         = `bold ${size}px "Courier New", monospace`;
+  ctx.textAlign    = align || 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(t, x, y);
+}
+
+// ── Game Logic ────────────────────────────────────────────────────
+function newGame() {
+  const mx = Math.floor(NC / 2), my = Math.floor(NR / 2);
+  snake   = [{x:mx, y:my}, {x:mx-1, y:my}, {x:mx-2, y:my}];
+  dir     = {x:1, y:0};
+  nextDir = {x:1, y:0};
+  score   = 0;
+  placeFood();
+}
+
+function placeFood() {
+  let p;
+  do { p = {x: rnd(NC), y: rnd(NR)}; }
+  while (snake.some(s => s.x === p.x && s.y === p.y));
+  food = p;
+}
+
+function getSpeed() {
+  return Math.max(65, 215 - score * 8);
+}
+
+function startGame() {
+  clearTimeout(gameTimer);
+  clearInterval(blinkTimer);
+  newGame();
+  state = 'playing';
+  gameLoop();
+}
+
+function gameLoop() {
+  step();
+  render();
+  if (state === 'playing') gameTimer = setTimeout(gameLoop, getSpeed());
+}
+
+function step() {
+  if (state !== 'playing') return;
+  dir = {x: nextDir.x, y: nextDir.y};
+  const h = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+
+  // Wall death
+  if (h.x < 0 || h.x >= NC || h.y < 0 || h.y >= NR) { die(); return; }
+  // Self collision
+  if (snake.some(s => s.x === h.x && s.y === h.y))   { die(); return; }
+
+  snake.unshift(h);
+  if (h.x === food.x && h.y === food.y) {
+    score++;
+    if (score > hiScore) {
+      hiScore = score;
+      localStorage.setItem('nkSnakeHi', hiScore);
+    }
+    placeFood();
+  } else {
+    snake.pop();
+  }
+}
+
+function die() {
+  state = 'dead';
+  clearTimeout(gameTimer);
+  flashDie();
+}
+
+function flashDie() {
+  // Quick 3-flash invert before showing game-over
+  let f = 0;
+  const flash = setInterval(() => {
+    if (f % 2 === 0) {
+      ctx.fillStyle = INK;
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      cls();
+    }
+    f++;
+    if (f >= 6) { clearInterval(flash); renderDead(); }
+  }, 120);
+}
+
+// ── Rendering ─────────────────────────────────────────────────────
+function render() {
+  cls();
+
+  // ── Header bar ──────────────────────────────────────────────────
+  box(0, 0, W, HH, INK);
+  ctx.fillStyle = BG;
+  text(String(score).padStart(3, '0'), 4, HH / 2, 9, 'left');
+  text('~ SNAKE ~', W / 2, HH / 2, 8, 'center');
+  text('HI ' + hiScore, W - 4, HH / 2, 9, 'right');
+
+  // ── Game-area border ─────────────────────────────────────────────
+  ctx.strokeStyle = MID;
+  ctx.lineWidth   = 1;
+  ctx.strokeRect(0.5, HH + 0.5, W - 1, H - HH - 1);
+
+  // ── Food: cross (+) shape ────────────────────────────────────────
+  const fx = food.x * C;
+  const fy = HH + food.y * C;
+  ctx.fillStyle = INK;
+  ctx.fillRect(fx + 4, fy + 1, 2, C - 2);  // vertical bar
+  ctx.fillRect(fx + 1, fy + 4, C - 2, 2);  // horizontal bar
+
+  // ── Snake ────────────────────────────────────────────────────────
+  ctx.fillStyle = INK;
+  snake.forEach((s, i) => {
+    const sx = s.x * C, sy = HH + s.y * C;
+    ctx.fillRect(sx, sy, C - 1, C - 1);
+
+    if (i === 0) {
+      // Eyes — direction-aware
+      ctx.fillStyle = BG;
+      if (dir.x === 1) {        // heading right
+        ctx.fillRect(sx + C - 4, sy + 2,     2, 2);
+        ctx.fillRect(sx + C - 4, sy + C - 5, 2, 2);
+      } else if (dir.x === -1) { // heading left
+        ctx.fillRect(sx + 2, sy + 2,     2, 2);
+        ctx.fillRect(sx + 2, sy + C - 5, 2, 2);
+      } else if (dir.y === -1) { // heading up
+        ctx.fillRect(sx + 2,     sy + 2, 2, 2);
+        ctx.fillRect(sx + C - 5, sy + 2, 2, 2);
+      } else {                   // heading down
+        ctx.fillRect(sx + 2,     sy + C - 5, 2, 2);
+        ctx.fillRect(sx + C - 5, sy + C - 5, 2, 2);
+      }
+      ctx.fillStyle = INK;
+    }
+  });
+}
+
+function renderStart() {
+  cls();
+  ctx.fillStyle = INK;
+
+  // Title
+  text('SNAKE', W / 2, 30, 24, 'center');
+
+  // Decorative mini snake on the screen
+  const demo = [
+    [3,6],[4,6],[5,6],[6,6],[7,6],[8,6],
+    [8,7],[8,8],[7,8],[6,8],[5,8]
+  ];
+  demo.forEach(([c, r]) => {
+    ctx.fillRect(c * C + 1, HH + r * C + 1, C - 2, C - 2);
+  });
+  // Food near the snake
+  const fx2 = 9 * C, fy2 = HH + 6 * C;
+  ctx.fillRect(fx2 + 4, fy2 + 1, 2, C - 2);
+  ctx.fillRect(fx2 + 1, fy2 + 4, C - 2, 2);
+
+  text('Press OK / Enter', W / 2, H - 42, 8, 'center');
+  if (hiScore > 0) text('Best: ' + hiScore, W / 2, H - 25, 8, 'center');
+  text('Arrow keys to steer', W / 2, H - 8, 8, 'center');
+}
+
+function renderDead() {
+  cls();
+  ctx.fillStyle = INK;
+  text('GAME OVER', W / 2, 46, 15, 'center');
+  text('Score: ' + score,  W / 2, 80,  10, 'center');
+  text('Best:  ' + hiScore, W / 2, 98, 10, 'center');
+
+  let on = true;
+  clearInterval(blinkTimer);
+  blinkTimer = setInterval(() => {
+    if (state !== 'dead') { clearInterval(blinkTimer); return; }
+    cls();
+    ctx.fillStyle = INK;
+    text('GAME OVER', W / 2, 46, 15, 'center');
+    text('Score: ' + score,   W / 2, 80, 10, 'center');
+    text('Best:  ' + hiScore, W / 2, 98, 10, 'center');
+    if (on) text('Press OK to retry', W / 2, 138, 8, 'center');
+    on = !on;
+  }, 500);
+}
+
+// ── Input ─────────────────────────────────────────────────────────
+function btn(b) {
+  if (state === 'start' || state === 'dead') {
+    startGame();
+    return;
+  }
+  const moves = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
+  const m = moves[b];
+  if (!m) return;
+  if (m.x === -dir.x && m.y === -dir.y) return;  // no 180° reversal
+  nextDir = m;
+}
+
+document.addEventListener('keydown', e => {
+  const map = {
+    ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right',
+    w:'up', s:'down', a:'left', d:'right',
+    Enter:'ok', ' ':'ok'
+  };
+  const k = map[e.key];
+  if (!k) return;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+  btn(k);
+});
+
+// ── Boot ──────────────────────────────────────────────────────────
+renderStart();
+</script>
+</body>
+</html>
